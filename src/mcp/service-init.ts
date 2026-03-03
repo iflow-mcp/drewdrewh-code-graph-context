@@ -35,22 +35,40 @@ const ensureNeo4j = async (): Promise<void> => {
   // Check if Docker is available
   if (!isDockerInstalled()) {
     const msg = 'Docker not installed. Install Docker or run: code-graph-context init';
-    console.error(JSON.stringify({ level: 'error', message: `[code-graph-context] ${msg}` }));
-    throw new Error(msg);
+    console.error(
+      JSON.stringify({
+        level: 'warn',
+        message: `[code-graph-context] ${msg}`,
+      }),
+    );
+    await debugLog('Neo4j unavailable', { warning: msg });
+    return;
   }
 
   if (!isDockerRunning()) {
     const msg = 'Docker not running. Start Docker or run: code-graph-context init';
-    console.error(JSON.stringify({ level: 'error', message: `[code-graph-context] ${msg}` }));
-    throw new Error(msg);
+    console.error(
+      JSON.stringify({
+        level: 'warn',
+        message: `[code-graph-context] ${msg}`,
+      }),
+    );
+    await debugLog('Neo4j unavailable', { warning: msg });
+    return;
   }
 
   const result = await ensureNeo4jRunning();
 
   if (!result.success) {
     const msg = `Neo4j failed to start: ${result.error}. Run: code-graph-context init`;
-    console.error(JSON.stringify({ level: 'error', message: `[code-graph-context] ${msg}` }));
-    throw new Error(msg);
+    console.error(
+      JSON.stringify({
+        level: 'warn',
+        message: `[code-graph-context] ${msg}`,
+      }),
+    );
+    await debugLog('Neo4j unavailable', { warning: msg });
+    return;
   }
 
   if (result.action === 'created') {
@@ -79,7 +97,7 @@ export const initializeServices = async (): Promise<void> => {
   // Check for missing configuration (non-fatal warnings)
   await checkConfiguration();
 
-  // Ensure Neo4j is running (fatal if not)
+  // Ensure Neo4j is running (non-fatal - server can start without it)
   await ensureNeo4j();
 
   // Initialize services sequentially - schema must be written before NL service reads it
